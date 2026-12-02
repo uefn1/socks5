@@ -129,7 +129,7 @@ jobs:
               payload = json.dumps([{"query": ip} for ip in batch]).encode()
               code = (
                   "import sys,urllib.request; "
-                  "req=urllib.request.Request('https://ip-api.com/batch?fields=status,countryCode,query', "
+                  "req=urllib.request.Request('http://ip-api.com/batch?fields=status,countryCode,query', "
                   "data=sys.stdin.buffer.read(), headers={'Content-Type':'application/json'}); "
                   "print(urllib.request.urlopen(req,timeout=60).read().decode())"
               )
