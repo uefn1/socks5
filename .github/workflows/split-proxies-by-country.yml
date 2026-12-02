@@ -167,7 +167,7 @@ jobs:
                   folder = destination / country
                   folder.mkdir(parents=True, exist_ok=True)
                   (folder / "proxies.txt").write_text(
-                      "".join(item["line"] + "\\n" for item in entries), encoding="utf-8"
+                      "".join(item["line"] + "\n" for item in entries), encoding="utf-8"
                   )
                   with (folder / "speed.csv").open("w", newline="", encoding="utf-8") as file:
                       writer = csv.writer(file)
