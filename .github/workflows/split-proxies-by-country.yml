@@ -1,0 +1,159 @@
+name: Split proxies by country
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/split-proxies-by-country.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: split-proxies-by-country
+  cancel-in-progress: false
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download source lists
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .work
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "https://github.com/uefn1/socks5/releases/download/assets/All.txt" \
+            --output .work/All.txt
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 \
+            "https://github.com/uefn1/socks5/releases/download/assets/SOCKS5.txt" \
+            --output .work/SOCKS5.txt
+          test -s .work/All.txt
+          test -s .work/SOCKS5.txt
+
+      - name: Split lists by proxy IP country
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import ipaddress
+          import json
+          import os
+          import re
+          import shutil
+          import time
+          import urllib.request
+          from collections import defaultdict
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          ROOT = Path("proxies")
+          INPUTS = {
+              "All": Path(".work/All.txt"),
+              "SOCKS5": Path(".work/SOCKS5.txt"),
+          }
+
+          def extract_ip(line):
+              value = line.strip()
+              if not value or value.startswith("#"):
+                  return None
+              candidate = value
+              if "://" in candidate:
+                  candidate = urlsplit(candidate).hostname or ""
+              elif "@" in candidate:
+                  candidate = candidate.rsplit("@", 1)[1]
+                  if candidate.startswith("["):
+                      candidate = candidate[1:candidate.find("]")]
+                  elif candidate.count(":") == 1:
+                      candidate = candidate.rsplit(":", 1)[0]
+              elif candidate.startswith("["):
+                  candidate = candidate[1:candidate.find("]")]
+              elif candidate.count(":") == 1:
+                  candidate = candidate.rsplit(":", 1)[0]
+              try:
+                  return str(ipaddress.ip_address(candidate))
+              except ValueError:
+                  return None
+
+          def lookup_country(ips):
+              result = {}
+              # ip-api.com batch accepts at most 100 IPs per request.
+              for offset in range(0, len(ips), 100):
+                  batch = ips[offset:offset + 100]
+                  payload = json.dumps([{"query": ip} for ip in batch]).encode()
+                  request = urllib.request.Request(
+                      "http://ip-api.com/batch?fields=status,countryCode,query",
+                      data=payload,
+                      headers={"Content-Type": "application/json", "User-Agent": "socks5-country-sorter"},
+                  )
+                  with urllib.request.urlopen(request, timeout=60) as response:
+                      records = json.loads(response.read().decode("utf-8"))
+                  for record in records:
+                      ip = record.get("query")
+                      code = record.get("countryCode") if record.get("status") == "success" else None
+                      result[ip] = code if code and re.fullmatch(r"[A-Z]{2}", code) else "ZZ"
+                  if offset + 100 < len(ips):
+                      # Free ip-api.com batch endpoint is rate limited to 15 requests/minute.
+                      time.sleep(4.1)
+              return result
+
+          all_lines = {}
+          all_ips = set()
+          for name, source in INPUTS.items():
+              lines = source.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+              all_lines[name] = lines
+              for line in lines:
+                  ip = extract_ip(line)
+                  if ip:
+                      all_ips.add(ip)
+
+          countries = lookup_country(sorted(all_ips)) if all_ips else {}
+
+          for name, lines in all_lines.items():
+              destination = ROOT / name
+              if destination.exists():
+                  shutil.rmtree(destination)
+              groups = defaultdict(list)
+              for line in lines:
+                  if not line.strip():
+                      continue
+                  ip = extract_ip(line)
+                  code = countries.get(ip, "ZZ") if ip else "ZZ"
+                  groups[code].append(line.rstrip())
+
+              for code, entries in groups.items():
+                  folder = destination / code
+                  folder.mkdir(parents=True, exist_ok=True)
+                  (folder / "proxies.txt").write_text(
+                      "\n".join(entries) + "\n", encoding="utf-8"
+                  )
+
+              print(f"{name}: {sum(map(len, groups.values()))} lines in {len(groups)} country folders")
+
+          # Keep the generated root directories present even when a source is empty.
+          for name in INPUTS:
+              (ROOT / name).mkdir(parents=True, exist_ok=True)
+          PY
+
+      - name: Commit country folders
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf .work
+          git add -A proxies
+          if git diff --cached --quiet; then
+            echo "No proxy list changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update country-sorted proxy lists"
+          git push
