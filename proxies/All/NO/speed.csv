@@ -1,0 +1,2 @@
+proxy,exit_ip,latency_ms,status
+socks4://37.18.73.60:5566,193.200.229.243,1250.56,ok
