@@ -1,0 +1,2 @@
+proxy,exit_ip,latency_ms,status
+http://90.146.196.18:8080,90.146.196.18,6014.96,ok

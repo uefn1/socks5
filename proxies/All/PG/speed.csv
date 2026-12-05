@@ -1,2 +1,0 @@
-proxy,exit_ip,latency_ms,status
-http://202.165.201.74:3128,202.165.201.74,3559.36,ok
