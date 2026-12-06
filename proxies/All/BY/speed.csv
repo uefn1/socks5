@@ -1,2 +1,0 @@
-proxy,exit_ip,latency_ms,status
-http://93.125.3.22:8080,93.125.3.22,6599.2,ok
