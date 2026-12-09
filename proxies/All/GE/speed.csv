@@ -1,2 +1,0 @@
-proxy,exit_ip,latency_ms,status
-http://45.143.108.114:8080,45.143.108.114,7616.01,ok
