@@ -1,2 +1,0 @@
-proxy,exit_ip,latency_ms,status
-http://204.168.225.55:8888,104.28.222.16,637.85,ok

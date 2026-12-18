@@ -1,0 +1,2 @@
+proxy,exit_ip,latency_ms,status
+socks5://194.44.255.112:8090,194.44.255.112,4890.06,ok
