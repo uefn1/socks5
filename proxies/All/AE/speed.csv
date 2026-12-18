@@ -1,2 +1,0 @@
-proxy,exit_ip,latency_ms,status
-socks5://129.151.130.247:1111,129.151.130.247,2154.41,ok
