@@ -1,0 +1,2 @@
+proxy,exit_ip,latency_ms,status
+http://77.235.31.24:8080,77.235.31.24,4679.12,ok
