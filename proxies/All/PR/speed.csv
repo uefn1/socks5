@@ -1,2 +1,0 @@
-proxy,exit_ip,latency_ms,status
-http://200.5.26.3:8087,200.5.26.1,5100.93,ok
