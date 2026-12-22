@@ -1,0 +1,2 @@
+proxy,exit_ip,latency_ms,status
+http://178.134.100.66:8080,178.134.100.66,7660.19,ok
