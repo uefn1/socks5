@@ -1,2 +1,0 @@
-proxy,exit_ip,latency_ms,status
-http://77.240.102.149:800,77.240.102.149,3637.27,ok
