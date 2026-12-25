@@ -1,2 +1,0 @@
-proxy,exit_ip,latency_ms,status
-http://103.66.148.86:9999,103.66.148.86,5226.02,ok
