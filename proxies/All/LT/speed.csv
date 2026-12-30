@@ -1,2 +1,0 @@
-proxy,exit_ip,latency_ms,status
-socks4://93.93.61.153:1080,93.93.61.153,1083.75,ok
